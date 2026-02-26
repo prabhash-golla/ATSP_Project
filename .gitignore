@@ -1,0 +1,14 @@
+# Python Virtual Environments & Cache
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# OS Generated Files
+.DS_Store
+Thumbs.db
+
+# Large Datasets (Do NOT push RAVDESS, it's too big!)
+ravdess_data/
+ravdess_labels.csv
