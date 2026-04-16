@@ -1,3 +1,7 @@
-pip3 install--default-timeout=100 sounddevice scipy pandas --break-system-packages
-pip3 install librosa scikit-learn joblib --break-system-packages
-pip3 install resampy --break-system-packages
+numpy>=1.24
+pandas>=2.0
+scipy>=1.10
+scikit-learn>=1.3
+librosa>=0.10
+sounddevice>=0.4
+joblib>=1.3

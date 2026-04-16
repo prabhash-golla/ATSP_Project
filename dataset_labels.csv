@@ -1,7 +1,0 @@
-filename,filepath,age,gender,sentiment
-sample_4ebfa095.wav,custom_voice_data/sample_4ebfa095.wav,21,M,Neutral
-sample_714f6ad9.wav,custom_voice_data/sample_714f6ad9.wav,21,Male,Neutral
-sample_976dedc2.wav,custom_voice_data/sample_976dedc2.wav,21,Male,Neutral
-sample_c63943b4.wav,custom_voice_data/sample_c63943b4.wav,20,Male,Neutral
-sample_6bdbae71.wav,custom_voice_data/sample_6bdbae71.wav,22,Male,Angry
-sample_4e16c0c6.wav,custom_voice_data/sample_4e16c0c6.wav,20,Male,Calm

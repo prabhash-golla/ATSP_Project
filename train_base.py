@@ -3,7 +3,7 @@ import numpy as np
 import librosa
 import os
 import joblib
-from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
+from sklearn.ensemble import RandomForestClassifier
 
 BASE_CSV = "ravdess_labels.csv"
 MODEL_DIR = "base_models"
@@ -34,10 +34,6 @@ df = df.iloc[valid_indices]
 X = np.array(features)
 
 print("Training BASE Models...")
-# Age 
-age_model = RandomForestRegressor(n_estimators=100, random_state=42)
-age_model.fit(X, df['age'].values)
-
 # Gender
 gender_model = RandomForestClassifier(n_estimators=100, random_state=42)
 gender_model.fit(X, df['gender'].values)
@@ -46,7 +42,11 @@ gender_model.fit(X, df['gender'].values)
 sentiment_model = RandomForestClassifier(n_estimators=100, random_state=42)
 sentiment_model.fit(X, df['sentiment'].values)
 
-joblib.dump(age_model, os.path.join(MODEL_DIR, 'base_age_model.joblib'))
 joblib.dump(gender_model, os.path.join(MODEL_DIR, 'base_gender_model.joblib'))
 joblib.dump(sentiment_model, os.path.join(MODEL_DIR, 'base_sentiment_model.joblib'))
+
+stale_age = os.path.join(MODEL_DIR, 'base_age_model.joblib')
+if os.path.exists(stale_age):
+    os.remove(stale_age)
+
 print("🎉 Base models trained and saved to /base_models!")

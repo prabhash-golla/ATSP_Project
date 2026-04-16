@@ -12,3 +12,26 @@ Thumbs.db
 # Large Datasets (Do NOT push RAVDESS, it's too big!)
 ravdess_data/
 ravdess_labels.csv
+
+# Custom/local data artifacts
+custom_voice_data/
+dataset_labels.csv
+*.wav
+combined.parquet
+
+# Trained model artifacts (large binaries)
+*.pth
+*.joblib
+advanced_models/
+base_models/
+finetuned_models/
+custom_models/
+
+# Evaluation and run outputs
+evaluation_reports/
+temp_*.wav
+
+# Editor/credentials
+.env
+.env.*
+.vscode/

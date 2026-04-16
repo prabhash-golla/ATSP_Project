@@ -1,57 +1,86 @@
-import pandas as pd
-import numpy as np
-import librosa
+import argparse
 import os
-import joblib
-from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
+import shutil
+import subprocess
 
-BASE_CSV = "ravdess_labels.csv"
-CUSTOM_CSV = "dataset_labels.csv"
-MODEL_DIR = "finetuned_models"
 
-if not os.path.exists(MODEL_DIR):
-    os.makedirs(MODEL_DIR)
+def parse_args():
+    parser = argparse.ArgumentParser(
+        description="Fine-tune advanced models by heavily weighting custom Indian-accent recordings."
+    )
+    parser.add_argument(
+        "--csvs",
+        nargs="+",
+        default=["ravdess_labels.csv", "commonvoice_india_gender.csv", "dataset_labels.csv"],
+        help="CSV files to combine while fine-tuning.",
+    )
+    parser.add_argument(
+        "--custom-csv",
+        default="dataset_labels.csv",
+        help="CSV path for your custom recordings.",
+    )
+    parser.add_argument(
+        "--custom-weight",
+        type=float,
+        default=8.0,
+        help="How strongly to prioritize your custom recordings while training.",
+    )
+    parser.add_argument(
+        "--tune-sentiment",
+        action="store_true",
+        default=True,
+        help="Tune sentiment model hyperparameters (enabled by default).",
+    )
+    parser.add_argument(
+        "--tune-iterations",
+        type=int,
+        default=12,
+        help="Random search trial count for sentiment tuning.",
+    )
+    return parser.parse_args()
 
-def extract_features(file_path):
-    try:
-        audio, sample_rate = librosa.load(file_path, res_type='kaiser_fast') 
-        mfccs = librosa.feature.mfcc(y=audio, sr=sample_rate, n_mfcc=40)
-        return np.mean(mfccs.T, axis=0)
-    except:
-        return None
 
-print("1. Merging datasets...")
-try:
-    df_base = pd.read_csv(BASE_CSV)
-    df_custom = pd.read_csv(CUSTOM_CSV)
-    # Combine them. You can duplicate your custom data here if you want to give it more weight!
-    df_combined = pd.concat([df_base, df_custom], ignore_index=True)
-except FileNotFoundError:
-    print("Error: Make sure both ravdess_labels.csv and dataset_labels.csv exist!")
-    exit()
+def main():
+    args = parse_args()
+    train_script = os.path.join(os.path.dirname(__file__), "train_adv.py")
+    cmd = [
+        "python3",
+        train_script,
+        "--csvs",
+        *args.csvs,
+        "--custom-csv",
+        args.custom_csv,
+        "--custom-weight",
+        str(args.custom_weight),
+    ]
+    if args.tune_sentiment:
+        cmd.extend(["--tune-sentiment", "--tune-iterations", str(args.tune_iterations)])
 
-print("2. Extracting features from COMBINED dataset...")
-features, valid_indices = [], []
-for index, row in df_combined.iterrows():
-    data = extract_features(row['filepath'])
-    if data is not None:
-        features.append(data)
-        valid_indices.append(index)
+    print("Running fine-tuning via train_adv.py...")
+    print("Command:", " ".join(cmd))
+    subprocess.run(cmd, check=True)
 
-df_combined = df_combined.iloc[valid_indices]
-X = np.array(features)
+    os.makedirs("finetuned_models", exist_ok=True)
+    for filename in [
+        "adv_gender_model.joblib",
+        "adv_sentiment_model.joblib",
+        "training_metadata.json",
+    ]:
+        src = os.path.join("advanced_models", filename)
+        dst = os.path.join("finetuned_models", filename.replace("adv_", "finetuned_"))
+        if filename == "training_metadata.json":
+            dst = os.path.join("finetuned_models", filename)
+        if os.path.exists(src):
+            shutil.copy2(src, dst)
+        elif os.path.exists(dst):
+            os.remove(dst)
 
-print("3. Training FINE-TUNED Models...")
-age_model = RandomForestRegressor(n_estimators=150, random_state=42)
-age_model.fit(X, df_combined['age'].values)
+    stale_age = os.path.join("finetuned_models", "finetuned_age_model.joblib")
+    if os.path.exists(stale_age):
+        os.remove(stale_age)
 
-gender_model = RandomForestClassifier(n_estimators=150, random_state=42)
-gender_model.fit(X, df_combined['gender'].values)
+    print("Fine-tuned artifacts copied to finetuned_models/")
 
-sentiment_model = RandomForestClassifier(n_estimators=150, random_state=42)
-sentiment_model.fit(X, df_combined['sentiment'].values)
 
-joblib.dump(age_model, os.path.join(MODEL_DIR, 'finetuned_age_model.joblib'))
-joblib.dump(gender_model, os.path.join(MODEL_DIR, 'finetuned_gender_model.joblib'))
-joblib.dump(sentiment_model, os.path.join(MODEL_DIR, 'finetuned_sentiment_model.joblib'))
-print("🎉 Master 'Fine-Tuned' models trained and saved to /finetuned_models!")
+if __name__ == "__main__":
+    main()

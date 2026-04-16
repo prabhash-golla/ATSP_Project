@@ -12,7 +12,7 @@ warnings.filterwarnings("ignore")
 # --- Configuration ---
 DURATION = 5  # Length of your recording
 SAMPLE_RATE = 22050
-MODEL_DIR = "finetuned_models" # Pointing directly to your custom models
+MODEL_DIR = "custom_models"  # Dedicated custom-only models (includes age)
 TEMP_WAV = "temp_prediction.wav"
 
 def extract_features(file_path):
@@ -29,13 +29,13 @@ def extract_features(file_path):
 # 1. Load the Fine-Tuned Models
 print(f"Loading models from '{MODEL_DIR}'...")
 try:
-    age_model = joblib.load(os.path.join(MODEL_DIR, 'finetuned_age_model.joblib'))
-    gender_model = joblib.load(os.path.join(MODEL_DIR, 'finetuned_gender_model.joblib'))
-    sentiment_model = joblib.load(os.path.join(MODEL_DIR, 'finetuned_sentiment_model.joblib'))
+    age_model = joblib.load(os.path.join(MODEL_DIR, 'custom_age_model.joblib'))
+    gender_model = joblib.load(os.path.join(MODEL_DIR, 'custom_gender_model.joblib'))
+    sentiment_model = joblib.load(os.path.join(MODEL_DIR, 'custom_sentiment_model.joblib'))
     print("✅ Models loaded successfully!\n")
 except FileNotFoundError:
     print(f"❌ Error: Models not found in the '{MODEL_DIR}' directory.")
-    print("Please make sure you have successfully run the finetune_models.py script first!")
+    print("Please run train_custom_voice.py first.")
     exit()
 
 # 2. Record the User's Voice

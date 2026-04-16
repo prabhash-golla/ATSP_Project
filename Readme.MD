@@ -1,130 +1,156 @@
-# 🎙️ Multi-Trait Voice Recognition Tool
+# Speech Profile Project (Gender + Emotion)
 
-> A machine learning pipeline that simultaneously predicts the **Age**, **Gender**, and **Sentiment (Emotion)** of a speaker from raw microphone input — in real time.
+This project is designed for an Advanced Speech Processing course and focuses on high practical accuracy for:
+- Gender prediction
+- Emotion prediction
 
-Built with MFCC audio feature extraction and Scikit-Learn Random Forest classifiers, this project supports a two-stage training workflow: base training on a public dataset followed by fine-tuning on your own voice samples.
+Age prediction is supported only in the custom voice model flow.
 
----
+The training flow uses public datasets plus your own recorded voices for fine-tuning in Indian conditions.
 
-## ✨ Features
+## Online Datasets You Can Use
 
-- 🎤 **Live microphone inference** — record and predict in 5 seconds
-- 👤 **Multi-trait prediction** — simultaneous Age, Gender, and Sentiment output
-- 🧠 **Two-stage training** — robust base models fine-tuned to your acoustic environment
-- 🔁 **Custom dataset support** — record your own labeled samples to improve accuracy
+1. Emotion dataset (recommended):
+https://zenodo.org/record/1188976
 
----
+2. Indian-accent gender dataset (recommended):
+https://commonvoice.mozilla.org/en/datasets
 
-## 🗂️ Datasets
+Choose locale en-IN (English, India), download it, and extract it.
 
-| Stage | Dataset | Purpose |
-|---|---|---|
-| Base Training | [RAVDESS](https://zenodo.org/record/1188976) | Establishes a strong foundation for gender and emotion recognition |
-| Fine-Tuning | `custom_voice_data/` (your recordings) | Adapts the model to your voice and environment |
+3. Custom dataset:
+Use your collected recordings in custom_voice_data and labels in dataset_labels.csv.
 
----
+## Why Two Public Datasets
 
-## 🛠️ Prerequisites
+- RAVDESS gives strong supervised emotion labels.
+- Common Voice en-IN gives large Indian-accent speaker coverage for gender.
+- Your custom data gets higher weight during training so the final model adapts to your environment.
 
-**Python 3.x** and the system-level **PortAudio** library are required.
+## Install
 
-### Linux (Ubuntu/Debian)
+Linux system dependency:
+
 ```bash
-sudo apt-get update && sudo apt-get install libportaudio2
+sudo apt-get update && sudo apt-get install -y libportaudio2
 ```
 
-### macOS
+Python dependencies:
+
 ```bash
-brew install portaudio
+python3 -m pip install -r requirements.txt
 ```
 
-### Python Dependencies
-```bash
-pip install -r requirements.txt
-```
+## Step-by-Step Workflow
 
----
+### 1) Prepare RAVDESS labels
 
-## 🚀 Pipeline — Step by Step
-
-Run these scripts **in order** to go from raw data to live predictions.
-
-### Step 1 · Record Custom Data
-```bash
-python3 record_data.py
-```
-CLI tool that prompts you for labels and records **5-second audio clips**. Outputs:
-- `dataset_labels.csv`
-- Audio files → `custom_voice_data/`
-
----
-
-### Step 2 · Prepare the Base Dataset
-Download [RAVDESS](https://zenodo.org/records/1188976/files/Audio_Speech_Actors_01-24.zip?download=1), extract the `Actor_xx/` folders into a directory named `ravdess_data/`, then run:
+Keep RAVDESS audio under ravdess_data/Actor_01 ... Actor_24 and run:
 
 ```bash
 python3 prep_ravdess.py
 ```
-Parses filenames and generates a structured labels file for training.
 
----
+This creates ravdess_labels.csv.
 
-### Step 3 · Train Base Models
+### 2) Prepare Common Voice en-IN labels for gender
+
+After extracting Common Voice locale files, run:
+
 ```bash
-python3 train_base.py
+python3 prep_commonvoice_gender.py --commonvoice-root /path/to/cv-corpus-locale/en
 ```
-Trains initial Random Forest models on the RAVDESS dataset alone.
 
----
+This creates commonvoice_india_gender.csv.
 
-### Step 4 · Fine-Tune Models
+### 3) Record and label your custom data
+
 ```bash
-python3 fine_tune.py
+python3 record_data.py
 ```
-Merges RAVDESS data with your custom recordings. Custom samples are **oversampled** to ensure the model adapts to your specific acoustic environment.
 
----
+This updates dataset_labels.csv and stores clips in custom_voice_data/.
 
-### Step 5 · Predict Live!
+### 3.1) Train custom-only model (includes age)
+
+```bash
+python3 train_custom_voice.py
+```
+
+This creates custom-only age/gender/sentiment models in custom_models/.
+
+### 4) Train advanced models (gender + sentiment)
+
+```bash
+python3 train_adv.py --csvs ravdess_labels.csv commonvoice_india_gender.csv dataset_labels.csv --custom-csv dataset_labels.csv --custom-weight 4.0
+```
+
+Note: RAVDESS has no age labels. The advanced model trains only gender and sentiment.
+
+### 5) Fine-tune strongly on your custom voice set
+
+```bash
+python3 fine_tune.py --csvs ravdess_labels.csv commonvoice_india_gender.csv dataset_labels.csv --custom-csv dataset_labels.csv --custom-weight 8.0
+```
+
+The fine-tuned model copies are saved in finetuned_models/.
+
+To enable sentiment hyperparameter search explicitly:
+
+```bash
+python3 fine_tune.py --csvs ravdess_labels.csv commonvoice_india_gender.csv dataset_labels.csv --custom-csv dataset_labels.csv --custom-weight 8.0 --tune-sentiment --tune-iterations 12
+```
+
+If tuned sentiment underperforms on holdout, the pipeline auto-selects the stronger baseline model.
+
+### 6) Run live prediction
+
+```bash
+python3 predict_adv.py
+```
+
+It predicts gender and sentiment.
+
+For custom-only prediction with age:
+
 ```bash
 python3 predict_voice.py
 ```
-Activates your microphone, records 5 seconds, extracts MFCC features, and outputs:
 
-```
-🎙️  Recording complete.
-─────────────────────────
-  Age:       34
-  Gender:    Male
-  Sentiment: Neutral
-─────────────────────────
+For Svarah fine-tuned checkpoint prediction (gender + age-group):
+
+```bash
+python3 predict_svarah_live.py --weights svarah_model_finetuned_custom.pth
 ```
 
----
+You can also test a file directly:
 
-## 📁 Repository Structure
-
-```
-.
-├── record_data.py        # CLI tool to record and label custom dataset samples
-├── prep_ravdess.py       # Parses RAVDESS directory and extracts labels from filenames
-├── train_base.py         # Trains base models on RAVDESS data
-├── fine_tune.py          # Merges datasets and trains final fine-tuned models
-├── predict_voice.py      # Live microphone inference tool
-├── requirements.txt      # Python dependencies
-├── ravdess_data/         # Place extracted RAVDESS Actor_xx/ folders here
-└── custom_voice_data/    # Auto-generated by record_data.py
+```bash
+python3 predict_svarah_live.py --weights svarah_model_finetuned_custom.pth --audio-file custom_voice_data/sample_4ebfa095.wav
 ```
 
----
+## Final Model Files
 
-## 🔬 Technical Overview
+Main trained artifacts:
+- advanced_models/adv_gender_model.joblib
+- advanced_models/adv_sentiment_model.joblib
+- advanced_models/training_metadata.json
 
-| Component | Details |
-|---|---|
-| Feature Extraction | Mel-Frequency Cepstral Coefficients (MFCCs) |
-| Models | Scikit-Learn Random Forest (classifier + regressor) |
-| Tasks | Gender (classification), Sentiment (classification), Age (regression) |
-| Audio Capture | PyAudio / PortAudio |
+Fine-tuned copies:
+- finetuned_models/finetuned_gender_model.joblib
+- finetuned_models/finetuned_sentiment_model.joblib
+- finetuned_models/training_metadata.json
+
+Custom-only models (includes age):
+- custom_models/custom_age_model.joblib
+- custom_models/custom_gender_model.joblib
+- custom_models/custom_sentiment_model.joblib
+
+## Accuracy Notes
+
+- Best accuracy usually comes from gender + emotion first, age optional.
+- Keep emotion labels consistent across all datasets.
+- Add more custom samples for each target class and speaker condition (room, mic distance, noise).
+- If your custom data is small, increase custom-weight in train_adv.py or fine_tune.py.
 
 ---

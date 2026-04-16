@@ -29,13 +29,9 @@ for root, dirs, files in os.walk(RAVDESS_DIR):
                 gender = "Male" if actor_id % 2 != 0 else "Female"
                 sentiment = emotion_map.get(emotion_code, "Unknown")
                 
-                # RAVDESS doesn't have age, assigning a default proxy
-                age = 25 
-                
                 data.append({
                     "filename": file,
                     "filepath": os.path.join(root, file),
-                    "age": age,
                     "gender": gender,
                     "sentiment": sentiment
                 })
