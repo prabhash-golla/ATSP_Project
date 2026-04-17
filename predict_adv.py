@@ -34,11 +34,11 @@ for model_dir in MODEL_DIR_CANDIDATES:
         print(f"Loading models from '{model_dir}'...")
         gender_model = joblib.load(gender_path)
         sentiment_model = joblib.load(sentiment_path)
-        print("✅ System Ready!\n")
+        print("System Ready!\n")
         break
 
 if gender_model is None or sentiment_model is None:
-    print("❌ Error: No trained model files found. Run fine_tune.py first!")
+    print("Error: No trained model files found. Run fine_tune.py first!")
     exit()
 
 def extract_features(file_path):
@@ -63,11 +63,11 @@ def extract_features(file_path):
 # Record
 print("="*40)
 input("Press ENTER to start recording for 5 seconds...")
-print("🔴 Recording... Speak clearly!")
+print("Recording... Speak clearly!")
 
 audio_data = sd.rec(int(DURATION * SAMPLE_RATE), samplerate=SAMPLE_RATE, channels=1, dtype='int16')
 sd.wait()
-print("🟢 Recording complete. Extracting audio features...")
+print("Recording complete. Extracting audio features...")
 
 write(TEMP_WAV, SAMPLE_RATE, audio_data)
 

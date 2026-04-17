@@ -17,7 +17,7 @@ def extract_features(file_path):
         mfccs = librosa.feature.mfcc(y=audio, sr=sample_rate, n_mfcc=40)
         return np.mean(mfccs.T, axis=0)
     except Exception as e:
-        print(f"❌ Error loading {file_path}: {e}")
+        print(f"Error loading {file_path}: {e}")
         return None
 
 print("Loading RAVDESS dataset and extracting features (This will take a few minutes!)...")
@@ -49,4 +49,4 @@ stale_age = os.path.join(MODEL_DIR, 'base_age_model.joblib')
 if os.path.exists(stale_age):
     os.remove(stale_age)
 
-print("🎉 Base models trained and saved to /base_models!")
+print("Base models trained and saved to /base_models!")
