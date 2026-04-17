@@ -200,9 +200,9 @@ def main():
             print("\n" + "=" * 52)
             print("ALL-3 VOICE ANALYSIS")
             print("=" * 52)
-            print(f"Predicted Gender   : {gender} ({g_conf*100:.1f}%)")
+            # print(f"Predicted Gender   : {gender} ({g_conf*100:.1f}%)")
+            print(f"Predicted Gender   : {gender}")
             if age_years is not None:
-                print(f"Predicted Age      : {age_years:.1f} years")
                 print(f"Predicted AgeGroup : {age_group}")
             else:
                 print(f"Predicted AgeGroup : {age_group} ({a_conf*100:.1f}%)")
